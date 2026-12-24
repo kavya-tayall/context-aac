@@ -56,7 +56,10 @@ def main():
 
     def embed_text(texts):
         t = proc(text=texts, return_tensors="pt", padding=True).to(device)
-        e = model.get_text_features(**t)
+        # Call the text tower + projection directly: works on every
+        # transformers version (get_text_features changed its return type).
+        out = model.text_model(input_ids=t["input_ids"], attention_mask=t["attention_mask"])
+        e = model.text_projection(out.pooler_output)
         return e / e.norm(dim=-1, keepdim=True)
 
     setting_emb = embed_text([SETTING_PROMPTS[s] for s in settings])
@@ -68,7 +71,8 @@ def main():
         batch = test_images[i:i + 64]
         imgs = [Image.open(p).convert("RGB") for p, _ in batch]
         x = proc(images=imgs, return_tensors="pt").to(device)
-        img_emb = model.get_image_features(**x)
+        img_emb = model.visual_projection(
+            model.vision_model(pixel_values=x["pixel_values"]).pooler_output)
         img_emb = img_emb / img_emb.norm(dim=-1, keepdim=True)
 
         log_p_setting = (scale * img_emb @ setting_emb.T).log_softmax(-1)

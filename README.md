@@ -1,57 +1,43 @@
-# Context-Aware AAC (working title)
+# context-aac
 
-An AAC tool that looks at the user's surroundings through the camera and suggests whole phrases that fit the setting. The model runs fully in the browser (WebGPU), so it works offline and keeps photos private.
+AAC apps make you type or dig through menus to say anything. This one looks at where you are through the camera and puts phrases that make sense up front, so at a restaurant "can I see the menu?" is already there.
 
-## Goal
-Cut the taps needed to say common things by suggesting the right phrase before the user types it.
+The model runs in the browser, so it works offline and photos never leave the device. (still working on that part)
 
-## Scope (v1)
-4 settings: **restaurant, classroom, home, doctor's office**
+## where it's at
 
-## Plan
-| Week | Milestone |
-|---|---|
-| 1–2 | Build dataset (images + phrases), hold out test set, CLIP baseline |
-| 3–4 | Fine-tune small vision-language model (e.g. SmolVLM) with LoRA, compare to baseline |
-| 5 | Export to ONNX, quantize, run in browser with Transformers.js + WebGPU |
-| 6 | UI, deploy on Vercel, README results, demo video, small user test |
+- [x] dataset + train/test split
+- [x] baselines
+- [ ] more settings (4 → 8)
+- [ ] fine-tune CLIP
+- [ ] run it in the browser
+- [ ] web app + demo
 
-## Data
-- **Images:** Places365 scene categories mapped to the 4 settings (see `data/scene_mapping.json`). Real photos only in the test set.
-- **Phrases:** `data/phrases.csv`, written by hand (LLM drafts allowed, always human-edited).
+## results so far
 
-## Metrics
-- **Setting accuracy:** does the model recognize the setting?
-- **Top-5 phrase hit rate:** is the phrase the user wanted among the top 5 suggestions?
-- **Keystroke savings rate (KSR):** % of taps saved vs. typing letter by letter. This is the standard AAC metric.
-- **Latency + model size:** time to first suggestion in the browser, MB downloaded.
+674 test photos across 4 settings (restaurant, classroom, home, doctor's office).
 
-## Success for v1
-- Fine-tuned model beats the CLIP baseline on top-5 hit rate and KSR
-- Runs in browser under ~1 s per suggestion on a laptop
-- Public demo link + results table in this README
+| model | setting acc | top-5 hit | keystroke savings |
+|---|---|---|---|
+| no camera | 39.3% | 7.7% | 77.0% |
+| CLIP zero-shot | 79.1% | 19.1% | 83.7% |
+| fine-tuned | – | – | – |
 
-## Results
-_(fill in as you go)_
+The camera more than doubles how often the right phrase shows up before you type anything. Knowing the setting alone tops out around 25% though (about 20 phrases per setting, 5 shown), so beating that needs more than just the scene.
 
-| Model | Setting acc. | Top-5 hit | KSR | Latency | Size |
-|---|---|---|---|---|---|
-| CLIP baseline | | | | | |
-| Fine-tuned VLM | | | | | |
+Keystroke savings looks high for everything because there are only 82 phrases right now. The difference between rows matters more than the raw number.
 
-## Run it (Google Colab, GPU runtime)
-```bash
-# upload this folder to Colab (or clone your GitHub repo), then:
-pip install -r requirements.txt
-pytest -q                                   # eval logic tests
-python prepare_data.py --root /content/places   # ~500 MB download
-python baseline_clip.py                     # prints baseline results table
+## data
+
+Photos are from [Places365](http://places2.csail.mit.edu/). Phrases are in `data/phrases.csv`, and `data/scene_mapping.json` says which scene types count as which setting.
+
+## running it
+
+Needs a GPU, so I use Colab.
+
 ```
-Paste the printed table into Results above.
-
-## Files
-- `aac_eval.py`: scoring (top-5 hit, keystroke savings, setting accuracy). Every model is judged by this.
-- `prepare_data.py`: downloads Places365, keeps the 4 settings, fixed train/test split.
-- `baseline_clip.py`: no-camera and CLIP zero-shot baselines.
-- `data/phrases.csv`: phrase lists. Edit these!
-- `data/scene_mapping.json`: which Places365 scenes count as which setting.
+pip install -r requirements.txt
+pytest -q
+python prepare_data.py --root /content/places
+python baseline_clip.py
+```
