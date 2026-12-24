@@ -1,14 +1,14 @@
 """Baselines, all scored with aac_eval:
 
-1. No camera: phrases ranked alphabetically (plain prefix prediction).
-2. CLIP setting: CLIP guesses the broad setting (restaurant, park, ...)
-   and phrases from likely settings rank higher.
-3. CLIP scene: CLIP guesses the exact scene (coffee shop, playground, ...)
-   and phrases that fit likely scenes rank higher.
+1. No camera: the most common phrases overall come first.
+2. CLIP setting: CLIP guesses the broad setting (restaurant, park, ...).
+3. CLIP scene: CLIP guesses the exact scene (coffee shop, playground, ...).
+4. Oracle: told the true scene. The best any model can do on this eval.
 
-A phrase's score is log P(it fits), where P(it fits) adds up the
-probability of every setting/scene it belongs to. CLIP's direct
-image-phrase similarity breaks ties.
+Every model ranks phrases the same way:
+    P(phrase | photo) = sum over scenes of P(scene | photo) * P(phrase | scene)
+P(phrase | scene) comes from the weights in data/phrases.csv. CLIP's direct
+image-phrase similarity breaks near-ties.
 
 Run on Colab (GPU):  python baseline_clip.py
 """
@@ -20,7 +20,7 @@ from PIL import Image
 from transformers import CLIPModel, CLIPProcessor
 
 from aac_eval import build_examples, evaluate
-from phrases import load_mapping, load_phrases
+from phrases import load_mapping, load_phrases, target_probs
 
 MODEL = "openai/clip-vit-base-patch32"
 TIE_BREAK_WEIGHT = 0.1
@@ -69,17 +69,14 @@ def main():
     mapping = load_mapping()
     settings = list(mapping)
     scenes = [s for st in settings for s in mapping[st]]
-    scene_setting = {s: st for st in settings for s in mapping[st]}
     phrase_scenes = load_phrases(mapping=mapping)
     phrases = list(phrase_scenes)
     test_images = load_test_images()
 
-    # Which settings / scenes each phrase belongs to, as 0/1 matrices.
-    fits_scene = torch.tensor([[s in phrase_scenes[p] for s in scenes]
-                               for p in phrases], dtype=torch.float, device=device)
-    fits_setting = torch.tensor(
-        [[any(scene_setting[s] == st for s in phrase_scenes[p]) for st in settings]
-         for p in phrases], dtype=torch.float, device=device)
+    # T[phrase, scene] = P(phrase | scene). For a broad setting, average its scenes.
+    T = torch.tensor(target_probs(phrase_scenes, scenes), device=device)
+    T_setting = torch.stack([T[:, [scenes.index(s) for s in mapping[st]]].mean(-1)
+                             for st in settings], -1)
 
     def embed_text(texts):
         t = proc(text=texts, return_tensors="pt", padding=True).to(device)
@@ -105,9 +102,9 @@ def main():
         p_scene = (scale * img @ scene_emb.T).softmax(-1)
         tie = TIE_BREAK_WEIGHT * (img @ phrase_emb.T)
 
-        # P(phrase fits) = sum of probabilities of the places it fits.
-        s_setting = (p_setting @ fits_setting.T).clamp_min(1e-9).log() + tie
-        s_scene = (p_scene @ fits_scene.T).clamp_min(1e-9).log() + tie
+        # P(phrase | photo) = sum over places of P(place | photo) * P(phrase | place)
+        s_setting = (p_setting @ T_setting.T).clamp_min(1e-9).log() + tie
+        s_scene = (p_scene @ T.T).clamp_min(1e-9).log() + tie
         # Scene model's setting guess = setting with most total scene probability.
         p_scene_setting = torch.stack(
             [p_scene[:, [scenes.index(s) for s in mapping[st]]].sum(-1)
@@ -124,11 +121,17 @@ def main():
 
     examples = build_examples(test_images, phrase_scenes)
 
-    flat = {p: 0.0 for p in phrases}
+    # No camera: average over all scenes = most common phrases first.
+    common = dict(zip(phrases, T.mean(-1).tolist()))
     rows = [("No camera", evaluate(
-        examples, {p: flat for p, _, _ in test_images},
+        examples, {p: common for p, _, _ in test_images},
         {p: settings[0] for p, _, _ in test_images}))]
     rows += [(name, evaluate(examples, sc, pred)) for name, (sc, pred) in results.items()]
+    # Oracle: knows the true scene.
+    oracle = {p: dict(zip(phrases, T[:, scenes.index(sc)].tolist()))
+              for p, _, sc in test_images}
+    rows.append(("Oracle (true scene)", evaluate(
+        examples, oracle, {p: st for p, st, _ in test_images})))
 
     print(f"{len(test_images)} test images, {len(examples)} examples, "
           f"{len(phrases)} phrases, {len(settings)} settings\n")

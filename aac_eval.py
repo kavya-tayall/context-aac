@@ -56,8 +56,9 @@ def taps_to_say(target: str, scores: Dict[str, float], k: int = 5,
 @dataclass
 class Example:
     image_id: str
-    setting: str   # true setting of the image
-    target: str    # phrase the simulated user wants to say
+    setting: str        # true setting of the image
+    target: str         # phrase the simulated user wants to say
+    weight: float = 1.0  # how likely that phrase is in this scene
 
 
 @dataclass
@@ -79,29 +80,35 @@ def evaluate(
     k: int = 5,
 ) -> Results:
     """phrase_scores[image_id] -> {phrase: score}; predicted_setting[image_id] -> setting."""
-    n = hits = 0
-    ksr_sum = 0.0
-    setting_right = 0
+    n = 0
+    total_w = hits = ksr_sum = setting_right = 0.0
     ranked_cache: Dict[str, List[str]] = {}
     for ex in examples:
         scores = phrase_scores[ex.image_id]
         if ex.image_id not in ranked_cache:
             ranked_cache[ex.image_id] = rank_phrases(scores, "", len(scores))
         ranked = ranked_cache[ex.image_id]
+        w = ex.weight
         n += 1
-        hits += ex.target in ranked[:k]
-        ksr_sum += 1 - taps_to_say(ex.target, scores, k, ranked) / len(ex.target)
-        setting_right += predicted_setting[ex.image_id] == ex.setting
+        total_w += w
+        hits += w * (ex.target in ranked[:k])
+        ksr_sum += w * (1 - taps_to_say(ex.target, scores, k, ranked) / len(ex.target))
+        setting_right += w * (predicted_setting[ex.image_id] == ex.setting)
     if n == 0:
         raise ValueError("no examples to evaluate")
-    return Results(n=n, top_k_hit=hits / n, ksr=ksr_sum / n,
-                   setting_acc=setting_right / n)
+    # Weighted averages: likely phrases count more, like in real use.
+    return Results(n=n, top_k_hit=hits / total_w, ksr=ksr_sum / total_w,
+                   setting_acc=setting_right / total_w)
 
 
 def build_examples(test_images: Sequence[tuple[str, str, str]],
-                   phrase_scenes: Dict[str, set]) -> List[Example]:
+                   phrase_scenes: Dict[str, Dict[str, float]]) -> List[Example]:
     """Pair each test image (path, setting, scene) with every phrase that
-    fits its exact scene."""
-    return [Example(img, setting, ph)
-            for img, setting, scene in test_images
-            for ph, scenes in phrase_scenes.items() if scene in scenes]
+    fits its exact scene, weighted by how likely that phrase is there.
+    Each image's weights sum to 1, so every photo counts equally."""
+    out: List[Example] = []
+    for img, setting, scene in test_images:
+        fits = {ph: w[scene] for ph, w in phrase_scenes.items() if scene in w}
+        total = sum(fits.values())
+        out += [Example(img, setting, ph, w / total) for ph, w in fits.items()]
+    return out

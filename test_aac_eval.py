@@ -24,10 +24,17 @@ def test_evaluate_perfect_model():
     assert abs(r.ksr - (1 - 1 / len("Can I see the menu?"))) < 1e-9
 
 
-def test_build_examples_uses_exact_scene():
-    phrase_scenes = {"x": {"kitchen"}, "y": {"kitchen", "bedroom"}, "z": {"bedroom"}}
+def test_build_examples_uses_exact_scene_and_weights():
+    phrase_scenes = {"x": {"kitchen": 3.0}, "y": {"kitchen": 1.0, "bedroom": 2.0},
+                     "z": {"bedroom": 3.0}}
     ex = build_examples([("a", "home", "kitchen")], phrase_scenes)
-    assert sorted(e.target for e in ex) == ["x", "y"]
+    assert {e.target: e.weight for e in ex} == {"x": 0.75, "y": 0.25}
+
+
+def test_weighted_hits():
+    examples = [Example("i", "s", "a", 0.75), Example("i", "s", "b", 0.25)]
+    r = evaluate(examples, {"i": {"a": 2.0, "b": 1.0, "c": 3.0}}, {"i": "s"}, k=2)
+    assert abs(r.top_k_hit - 0.75) < 1e-9  # c, a shown; b missed
 
 
 def test_fast_path_matches_slow_path():
