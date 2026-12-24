@@ -1,0 +1,29 @@
+from aac_eval import Example, build_examples, evaluate, rank_phrases, taps_to_say
+
+SCORES = {"Can I see the menu?": 3.0, "Can I go outside?": 2.0, "I am cold.": 1.0}
+
+
+def test_rank_filters_by_prefix_and_sorts():
+    assert rank_phrases(SCORES, "can", 5) == ["Can I see the menu?", "Can I go outside?"]
+    assert rank_phrases(SCORES, "", 1) == ["Can I see the menu?"]
+
+
+def test_top_suggestion_costs_one_tap():
+    assert taps_to_say("Can I see the menu?", SCORES, k=1) == 1
+
+
+def test_needs_typing_when_not_shown():
+    # With k=1, "I am cold." appears once "I" is typed: 1 letter + 1 select.
+    assert taps_to_say("I am cold.", SCORES, k=1) == 2
+
+
+def test_evaluate_perfect_model():
+    examples = [Example("img1", "restaurant", "Can I see the menu?")]
+    r = evaluate(examples, {"img1": SCORES}, {"img1": "restaurant"}, k=5)
+    assert r.top_k_hit == 1.0 and r.setting_acc == 1.0
+    assert abs(r.ksr - (1 - 1 / len("Can I see the menu?"))) < 1e-9
+
+
+def test_build_examples():
+    ex = build_examples([("a", "home")], {"home": ["x", "y"]})
+    assert [e.target for e in ex] == ["x", "y"]

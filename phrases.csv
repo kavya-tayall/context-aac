@@ -1,0 +1,81 @@
+setting,category,phrase
+restaurant,request,Can I see the menu?
+restaurant,request,I would like water please.
+restaurant,request,Can I get the same thing?
+restaurant,request,Can I have that to go?
+restaurant,request,Can I get the check please?
+restaurant,request,Can I have a straw?
+restaurant,request,Can I get more napkins?
+restaurant,request,Can I order now?
+restaurant,question,What do you recommend?
+restaurant,question,Is this spicy?
+restaurant,question,Does this have nuts in it?
+restaurant,question,Where is the bathroom?
+restaurant,question,How long will it take?
+restaurant,need,I need more time to decide.
+restaurant,need,I am allergic to this.
+restaurant,need,I need help cutting my food.
+restaurant,feeling,This tastes really good.
+restaurant,feeling,I am full.
+restaurant,feeling,I am still hungry.
+restaurant,feeling,It is too loud in here.
+restaurant,social,Thank you.
+restaurant,social,This was not what I ordered.
+classroom,request,Can you repeat that?
+classroom,request,Can you slow down please?
+classroom,request,Can I have more time?
+classroom,request,Can I go to the bathroom?
+classroom,request,Can I get a drink of water?
+classroom,request,Can you write it on the board?
+classroom,request,Can I work with a partner?
+classroom,question,What page are we on?
+classroom,question,When is this due?
+classroom,question,What does this word mean?
+classroom,question,Is this on the test?
+classroom,need,I don't understand.
+classroom,need,I need help with this question.
+classroom,need,I need a break.
+classroom,need,I forgot my homework.
+classroom,feeling,I know the answer.
+classroom,feeling,I finished.
+classroom,feeling,It is too noisy.
+classroom,social,Can I sit here?
+classroom,social,Good morning.
+home,request,Can I have a snack?
+home,request,Can you turn on the TV?
+home,request,Can you turn off the lights?
+home,request,Can we go outside?
+home,request,Can I play a game?
+home,request,Can you help me get dressed?
+home,question,What is for dinner?
+home,question,When are we leaving?
+home,question,Where is my phone?
+home,question,Who is coming over?
+home,need,I am thirsty.
+home,need,I am tired.
+home,need,I want to be alone.
+home,need,I need to go to the bathroom.
+home,feeling,I am cold.
+home,feeling,I am hot.
+home,feeling,I am bored.
+home,feeling,I am happy.
+home,social,I love you.
+home,social,Good night.
+doctor,need,It hurts here.
+doctor,need,I feel sick.
+doctor,need,I feel dizzy.
+doctor,need,I need a break.
+doctor,need,I am scared.
+doctor,request,Please tell me before you touch me.
+doctor,request,Can you explain that again?
+doctor,request,Can my mom stay with me?
+doctor,request,Can you write that down?
+doctor,question,Will this hurt?
+doctor,question,How long will this take?
+doctor,question,Do I need medicine?
+doctor,question,When can I go home?
+doctor,feeling,It hurts a little.
+doctor,feeling,It hurts a lot.
+doctor,feeling,I feel better.
+doctor,social,I have an appointment.
+doctor,social,Thank you.

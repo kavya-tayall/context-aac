@@ -1,0 +1,7 @@
+{
+  "_note": "Places365 category names to check against the official categories_places365.txt before using. Remove any that don't exist; add close matches you find.",
+  "restaurant": ["restaurant", "cafeteria", "coffee_shop", "fastfood_restaurant", "food_court", "pizzeria", "restaurant_patio", "bar"],
+  "classroom": ["classroom", "lecture_room", "kindergarden_classroom", "library/indoor", "art_studio"],
+  "home": ["living_room", "bedroom", "kitchen", "dining_room", "home_office", "television_room"],
+  "doctor": ["hospital_room", "waiting_room", "pharmacy", "nursing_home"]
+}
