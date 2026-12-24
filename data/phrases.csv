@@ -1,81 +1,157 @@
-setting,category,phrase
-restaurant,request,Can I see the menu?
-restaurant,request,I would like water please.
-restaurant,request,Can I get the same thing?
-restaurant,request,Can I have that to go?
-restaurant,request,Can I get the check please?
-restaurant,request,Can I have a straw?
-restaurant,request,Can I get more napkins?
-restaurant,request,Can I order now?
-restaurant,question,What do you recommend?
-restaurant,question,Is this spicy?
-restaurant,question,Does this have nuts in it?
-restaurant,question,Where is the bathroom?
-restaurant,question,How long will it take?
-restaurant,need,I need more time to decide.
-restaurant,need,I am allergic to this.
-restaurant,need,I need help cutting my food.
-restaurant,feeling,This tastes really good.
-restaurant,feeling,I am full.
-restaurant,feeling,I am still hungry.
-restaurant,feeling,It is too loud in here.
-restaurant,social,Thank you.
-restaurant,social,This was not what I ordered.
-classroom,request,Can you repeat that?
-classroom,request,Can you slow down please?
-classroom,request,Can I have more time?
-classroom,request,Can I go to the bathroom?
-classroom,request,Can I get a drink of water?
-classroom,request,Can you write it on the board?
-classroom,request,Can I work with a partner?
-classroom,question,What page are we on?
-classroom,question,When is this due?
-classroom,question,What does this word mean?
-classroom,question,Is this on the test?
-classroom,need,I don't understand.
-classroom,need,I need help with this question.
-classroom,need,I need a break.
-classroom,need,I forgot my homework.
-classroom,feeling,I know the answer.
-classroom,feeling,I finished.
-classroom,feeling,It is too noisy.
-classroom,social,Can I sit here?
-classroom,social,Good morning.
-home,request,Can I have a snack?
-home,request,Can you turn on the TV?
-home,request,Can you turn off the lights?
-home,request,Can we go outside?
-home,request,Can I play a game?
-home,request,Can you help me get dressed?
-home,question,What is for dinner?
-home,question,When are we leaving?
-home,question,Where is my phone?
-home,question,Who is coming over?
-home,need,I am thirsty.
-home,need,I am tired.
-home,need,I want to be alone.
-home,need,I need to go to the bathroom.
-home,feeling,I am cold.
-home,feeling,I am hot.
-home,feeling,I am bored.
-home,feeling,I am happy.
-home,social,I love you.
-home,social,Good night.
-doctor,need,It hurts here.
-doctor,need,I feel sick.
-doctor,need,I feel dizzy.
-doctor,need,I need a break.
-doctor,need,I am scared.
-doctor,request,Please tell me before you touch me.
-doctor,request,Can you explain that again?
-doctor,request,Can my mom stay with me?
-doctor,request,Can you write that down?
-doctor,question,Will this hurt?
-doctor,question,How long will this take?
-doctor,question,Do I need medicine?
-doctor,question,When can I go home?
-doctor,feeling,It hurts a little.
-doctor,feeling,It hurts a lot.
-doctor,feeling,I feel better.
-doctor,social,I have an appointment.
-doctor,social,Thank you.
+phrase,scenes
+Can you help me?,@all
+I need to go to the bathroom.,@all
+Thank you.,@all
+I need a break.,@classroom;@doctor;@gym;@home
+It is too loud in here.,@restaurant;@classroom;@gym;@transit;@store
+Wait for me please.,@park;@store;@transit
+I am lost.,@transit;@store;@park
+Can I see the menu?,@restaurant
+I would like water please.,@restaurant
+Can I get the check please?,@restaurant
+Can I have that to go?,@restaurant
+Can I have a straw?,@restaurant
+Can I get more napkins?,@restaurant
+What do you recommend?,@restaurant
+Is this spicy?,@restaurant
+Does this have nuts in it?,@restaurant;@store
+How long will it take?,@restaurant;@doctor;@transit
+I need more time to decide.,@restaurant;@store
+I need help cutting my food.,@restaurant;dining_room;kitchen
+This tastes really good.,@restaurant;dining_room;kitchen;picnic_area
+I am full.,@restaurant;dining_room;kitchen;picnic_area
+This was not what I ordered.,@restaurant
+Can I get a coffee?,coffee_shop;cafeteria;food_court
+Can I get a slice of cheese pizza?,pizzeria;food_court
+I want a burger and fries.,fastfood_restaurant;food_court
+Can we sit outside?,restaurant;coffee_shop;restaurant_patio
+Can I get a soda?,bar;fastfood_restaurant;food_court;pizzeria
+Where do I put my tray?,cafeteria;food_court;fastfood_restaurant
+Can we find a table?,cafeteria;food_court;coffee_shop;restaurant
+Can you repeat that?,@classroom;@doctor
+Can you slow down please?,@classroom;@doctor
+Can I have more time?,@classroom
+Can I get a drink of water?,@classroom;@gym
+Can you write it on the board?,classroom;lecture_room;kindergarden_classroom
+Can I work with a partner?,classroom;lecture_room;art_studio
+What page are we on?,classroom;lecture_room
+When is this due?,classroom;lecture_room
+What does this word mean?,@classroom
+Is this on the test?,classroom;lecture_room
+I don't understand.,@classroom;@doctor
+I need help with this question.,classroom;lecture_room;library/indoor
+I forgot my homework.,classroom;kindergarden_classroom
+I know the answer.,classroom;lecture_room;kindergarden_classroom
+I finished.,@classroom
+Can I sit here?,@classroom;@restaurant;@transit
+Good morning.,@classroom;@home
+Can I check out this book?,library/indoor
+Where are the computers?,library/indoor
+Can I have more paint?,art_studio;kindergarden_classroom
+Can I use the scissors?,art_studio;kindergarden_classroom
+Can I see the slides again?,lecture_room
+Can I play with the blocks?,kindergarden_classroom
+Can I have a snack?,kitchen;living_room;television_room
+Can you turn on the TV?,living_room;television_room
+Can I change the channel?,television_room;living_room
+Can you turn off the lights?,bedroom;living_room;television_room
+What is for dinner?,kitchen;dining_room
+Can I help cook?,kitchen
+Can you pass the salt?,dining_room;@restaurant
+Can I have more?,dining_room;kitchen;@restaurant
+When are we leaving?,@home;@doctor;@park
+Where is my phone?,@home
+Who is coming over?,living_room;kitchen
+I am tired.,@home;@gym;@park
+I want to be alone.,bedroom
+I want to go to bed.,bedroom
+Good night.,bedroom
+Can you read me a story?,bedroom
+Can I use the computer?,home_office;library/indoor
+I need to finish my homework.,home_office;bedroom;library/indoor
+I am cold.,@home;@park;@transit
+I am hot.,@home;@park;@gym;@transit
+I am bored.,@home;@transit
+I love you.,@home
+It hurts here.,hospital_room;nursing_home
+I feel sick.,@doctor;@home
+I feel dizzy.,@doctor;@gym
+I am scared.,hospital_room;waiting_room
+Please tell me before you touch me.,hospital_room;nursing_home
+Can my mom stay with me?,hospital_room;waiting_room
+Can you write that down?,@doctor;@classroom
+Will this hurt?,hospital_room
+Do I need medicine?,hospital_room
+When can I go home?,hospital_room;nursing_home
+It hurts a little.,hospital_room;nursing_home
+It hurts a lot.,hospital_room;nursing_home
+I feel better.,hospital_room;nursing_home
+I have an appointment.,waiting_room
+How long is the wait?,waiting_room;@restaurant
+Is it my turn yet?,waiting_room
+I am here to pick up a prescription.,pharmacy
+How often do I take this?,pharmacy
+Can I have some water?,hospital_room;nursing_home
+Can you call the nurse?,hospital_room;nursing_home
+Can you raise the bed?,hospital_room;nursing_home
+How much does this cost?,@store
+Where can I find this?,@store
+Do you have this in a different size?,clothing_store;shoe_shop
+Can I try this on?,clothing_store;shoe_shop
+Where is the fitting room?,clothing_store
+These are too small.,clothing_store;shoe_shop
+These are too big.,clothing_store;shoe_shop
+Can I pay with a card?,@store;@restaurant
+I want to buy this.,@store
+Can I get a bag?,@store
+Where is the milk?,supermarket;general_store/indoor
+Can we get some fruit?,supermarket;general_store/indoor
+Can I pick a cereal?,supermarket
+Where is the checkout?,supermarket;general_store/indoor
+Do you have this book?,bookstore
+Can I read this one?,bookstore;library/indoor
+Can I get this toy?,toyshop
+Can I play with this?,toyshop;kindergarden_classroom;playground
+I am just looking.,@store
+Can I return this?,@store
+Can I go on the swings?,playground
+Push me higher please.,playground
+Can I go down the slide?,playground
+Can we have a picnic?,picnic_area;park
+Can we go for a walk?,park;forest_path;beach
+Can we go swimming?,beach;swimming_pool/indoor
+Can I build a sandcastle?,beach
+I need sunscreen.,beach;park;picnic_area
+Look at that dog!,park;beach;forest_path
+Can we go home now?,@park;@store
+Can we stay longer?,@park
+I want to play ball.,park;playground
+I am thirsty.,@park;@gym;@home
+Watch out for bugs.,forest_path;picnic_area
+Can we sit on the bench?,park
+Is this my stop?,bus_interior;train_interior
+Can you tell me when we get there?,bus_interior;train_interior
+Which bus goes downtown?,bus_station/indoor
+Which train do I take?,subway_station/platform;train_interior
+When does it come?,bus_station/indoor;subway_station/platform
+Can I sit down please?,bus_interior;train_interior;subway_station/platform
+Please move over.,bus_interior;train_interior
+I need to get off here.,bus_interior;train_interior
+Where is my gate?,airport_terminal
+When does my flight leave?,airport_terminal
+Where do I check my bag?,airport_terminal
+How many stops left?,bus_interior;train_interior;subway_station/platform
+Can I get a towel?,locker_room;swimming_pool/indoor;gymnasium/indoor
+Where is my locker?,locker_room
+I need to change my clothes.,locker_room
+Can I pass the ball?,basketball_court/indoor;gymnasium/indoor
+Can I be on your team?,basketball_court/indoor;gymnasium/indoor;playground
+I want to shoot a basket.,basketball_court/indoor
+Can I take a turn?,@gym;playground
+I want to swim.,swimming_pool/indoor
+Can I use a float?,swimming_pool/indoor
+The water is cold.,swimming_pool/indoor;beach
+I need to stretch.,gymnasium/indoor
+I am out of breath.,@gym
+That was fun!,@gym;@park
+Good game!,basketball_court/indoor;gymnasium/indoor
