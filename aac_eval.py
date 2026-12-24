@@ -30,11 +30,26 @@ def rank_phrases(scores: Dict[str, float], prefix: str, k: int) -> List[str]:
     return matches[:k]
 
 
-def taps_to_say(target: str, scores: Dict[str, float], k: int = 5) -> int:
-    """How many taps a user needs to produce `target` with predictions on."""
+def taps_to_say(target: str, scores: Dict[str, float], k: int = 5,
+                ranked: List[str] | None = None) -> int:
+    """How many taps a user needs to produce `target` with predictions on.
+
+    `ranked` is every phrase sorted best-first; pass it in to avoid
+    re-sorting for each target (same answer, much faster).
+    """
+    if ranked is None:
+        ranked = rank_phrases(scores, "", len(scores))
+    t = target.lower()
     for typed in range(len(target) + 1):
-        if target in rank_phrases(scores, target[:typed], k):
-            return typed + 1  # letters typed so far + one tap to select
+        prefix = t[:typed]
+        shown = 0
+        for ph in ranked:
+            if ph.lower().startswith(prefix):
+                if ph == target:
+                    return typed + 1  # letters typed + one tap to select
+                shown += 1
+                if shown == k:
+                    break
     return len(target)  # never suggested: typed the whole thing
 
 
@@ -67,11 +82,15 @@ def evaluate(
     n = hits = 0
     ksr_sum = 0.0
     setting_right = 0
+    ranked_cache: Dict[str, List[str]] = {}
     for ex in examples:
         scores = phrase_scores[ex.image_id]
+        if ex.image_id not in ranked_cache:
+            ranked_cache[ex.image_id] = rank_phrases(scores, "", len(scores))
+        ranked = ranked_cache[ex.image_id]
         n += 1
-        hits += ex.target in rank_phrases(scores, "", k)
-        ksr_sum += 1 - taps_to_say(ex.target, scores, k) / len(ex.target)
+        hits += ex.target in ranked[:k]
+        ksr_sum += 1 - taps_to_say(ex.target, scores, k, ranked) / len(ex.target)
         setting_right += predicted_setting[ex.image_id] == ex.setting
     if n == 0:
         raise ValueError("no examples to evaluate")
@@ -79,9 +98,10 @@ def evaluate(
                    setting_acc=setting_right / n)
 
 
-def build_examples(test_images: Sequence[tuple[str, str]],
-                   phrases_by_setting: Dict[str, List[str]]) -> List[Example]:
-    """Every test image is paired with every phrase from its own setting."""
+def build_examples(test_images: Sequence[tuple[str, str, str]],
+                   phrase_scenes: Dict[str, set]) -> List[Example]:
+    """Pair each test image (path, setting, scene) with every phrase that
+    fits its exact scene."""
     return [Example(img, setting, ph)
-            for img, setting in test_images
-            for ph in phrases_by_setting[setting]]
+            for img, setting, scene in test_images
+            for ph, scenes in phrase_scenes.items() if scene in scenes]

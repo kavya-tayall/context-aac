@@ -24,6 +24,20 @@ def test_evaluate_perfect_model():
     assert abs(r.ksr - (1 - 1 / len("Can I see the menu?"))) < 1e-9
 
 
-def test_build_examples():
-    ex = build_examples([("a", "home")], {"home": ["x", "y"]})
-    assert [e.target for e in ex] == ["x", "y"]
+def test_build_examples_uses_exact_scene():
+    phrase_scenes = {"x": {"kitchen"}, "y": {"kitchen", "bedroom"}, "z": {"bedroom"}}
+    ex = build_examples([("a", "home", "kitchen")], phrase_scenes)
+    assert sorted(e.target for e in ex) == ["x", "y"]
+
+
+def test_fast_path_matches_slow_path():
+    import random
+    rng = random.Random(0)
+    words = ["can i see", "can we go", "i am cold", "i am hot", "where is", "can i have"]
+    phrases = [f"{w} {i}" for w in words for i in range(5)]
+    for _ in range(50):
+        scores = {p: rng.random() for p in phrases}
+        for t in phrases:
+            slow = next((n + 1 for n in range(len(t) + 1)
+                         if t in rank_phrases(scores, t[:n], 5)), len(t))
+            assert taps_to_say(t, scores, 5) == slow
