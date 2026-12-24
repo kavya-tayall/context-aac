@@ -11,6 +11,9 @@ image layers:
           of the phrases likely in that photo. Ranks any phrase from its
           text alone, so new phrases need no weights or retraining.
 
+  combined  Blend of both: alpha * scene score + (1 - alpha) * direct score,
+          with alpha picked on validation photos.
+
 20% of phrases are hidden during training. The "unseen phrases" table
 tests whether the direct model ranks them better than CLIP did before
 training.
@@ -46,8 +49,8 @@ def is_heldout(phrase: str) -> bool:
 
 
 def is_val(path: str) -> bool:
-    """10% of training photos are used to pick the best epoch.
-    The test set is never used for any choice."""
+    """Without add_train_data.py, 10% of training photos are used to pick the
+    best epoch. The test set is never used for any choice."""
     return int(hashlib.md5(("val" + path).encode()).hexdigest(), 16) % 10 == 0
 
 
@@ -180,8 +183,12 @@ def main():
     # ---- photos ----
     with open("data/images.csv") as f:
         rows = list(csv.DictReader(f))
-    train_rows = [r for r in rows if r["split"] == "train" and not is_val(r["image_path"])]
-    val_rows = [r for r in rows if r["split"] == "train" and is_val(r["image_path"])]
+    if any(r["split"] == "val" for r in rows):  # after add_train_data.py
+        train_rows = [r for r in rows if r["split"] == "train"]
+        val_rows = [r for r in rows if r["split"] == "val"]
+    else:
+        train_rows = [r for r in rows if r["split"] == "train" and not is_val(r["image_path"])]
+        val_rows = [r for r in rows if r["split"] == "train" and is_val(r["image_path"])]
     test_rows = [r for r in rows if r["split"] == "test"]
     print(f"photos: train {len(train_rows)}  val {len(val_rows)}  test {len(test_rows)}")
     print(f"phrases: {len(seen)} used in training, {len(unseen)} hidden\n")
@@ -219,14 +226,19 @@ def main():
     def subset_phrases(idx):
         return {phrases[i]: phrase_scenes[phrases[i]] for i in idx}
 
+    val_images = [(r["image_path"], r["setting"], r["scene"]) for r in val_rows]
     examples_all = build_examples(test_images, phrase_scenes)
+    examples_val = build_examples(val_images, phrase_scenes)
     examples_unseen = build_examples(test_images, subset_phrases(unseen))
 
-    def table_row(name, log_p, p_setting, idx, examples):
+    def run_eval(log_p, p_setting, idx, examples, images):
         names = [phrases[i] for i in idx]
-        scores = {p: dict(zip(names, log_p[k].tolist())) for k, (p, _, _) in enumerate(test_images)}
-        pred = {p: settings[p_setting[k].argmax().item()] for k, (p, _, _) in enumerate(test_images)}
-        r = evaluate(examples, scores, pred)
+        scores = {p: dict(zip(names, log_p[k].tolist())) for k, (p, _, _) in enumerate(images)}
+        pred = {p: settings[p_setting[k].argmax().item()] for k, (p, _, _) in enumerate(images)}
+        return evaluate(examples, scores, pred)
+
+    def table_row(name, log_p, p_setting, idx, examples):
+        r = run_eval(log_p, p_setting, idx, examples, test_images)
         return f"| {name} | {r.setting_acc:.1%} | {r.top_k_hit:.1%} | {r.ksr:.1%} |"
 
     def setting_from_scene(p_scene):
@@ -272,8 +284,12 @@ def main():
     eye = torch.eye(len(scenes)) * 0.9 + 0.1 / len(scenes)   # label smoothing
     model = train(fresh(scene_text), train_loader, val_scene_acc, args.epochs, args.layers, eye, device)
     p_scene, _ = predict(model, test_loader, device)
+    p_scene_val, _ = predict(model, val_loader, device)
     scene_acc = (p_scene.argmax(-1) == test_scene).float().mean().item()
     rows_all.append(table_row("Fine-tuned (scene)", *from_scene_probs(p_scene, all_idx), all_idx, examples_all))
+    Path(args.save).parent.mkdir(parents=True, exist_ok=True)
+    torch.save({"state_dict": model.state_dict(), "model": MODEL, "scenes": scenes},
+               str(Path(args.save).with_name("scene_clip.pt")))
     del model
 
     # Fine-tuned: direct, trained on seen phrases only.
@@ -286,8 +302,22 @@ def main():
     model = train(fresh(seen_text), train_loader, val_likelihood, args.epochs, args.layers,
                   T_seen.T, device)
     _, img_emb = predict(model, test_loader, device)
+    _, img_emb_val = predict(model, val_loader, device)
     scale = model.log_scale.exp().item()
     rows_all.append(table_row("Fine-tuned (direct)", *from_phrase_logits(img_emb, scale, all_idx), all_idx, examples_all))
+
+    # Combined: pick alpha on validation photos (by keystroke savings), then test once.
+    def combine(p_sc, emb, alpha):
+        ls, p_set = from_scene_probs(p_sc, all_idx)
+        ld, _ = from_phrase_logits(emb, scale, all_idx)
+        return alpha * ls + (1 - alpha) * ld, p_set
+    alphas = [0.0, 0.25, 0.5, 0.75, 1.0]
+    val_ksr = {a: run_eval(*combine(p_scene_val, img_emb_val, a), all_idx, examples_val, val_images).ksr
+               for a in alphas}
+    best_alpha = max(alphas, key=lambda a: val_ksr[a])
+    print("combined, val KSR by alpha: " + "  ".join(f"{a}: {v:.2%}" for a, v in val_ksr.items()))
+    rows_all.append(table_row(f"Combined (alpha={best_alpha})",
+                              *combine(p_scene, img_emb, best_alpha), all_idx, examples_all))
     rows_unseen.append(table_row("Fine-tuned (direct)", *from_phrase_logits(img_emb, scale, unseen), unseen, examples_unseen))
 
     Path(args.save).parent.mkdir(parents=True, exist_ok=True)
