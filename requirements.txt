@@ -2,4 +2,8 @@ torch
 torchvision
 transformers
 pillow
+numpy
+onnx
+onnxruntime
+onnxscript
 pytest
