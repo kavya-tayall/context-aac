@@ -13,6 +13,7 @@ image-phrase similarity breaks near-ties.
 Run on Colab (GPU):  python baseline_clip.py
 """
 
+import argparse
 import csv
 
 import torch
@@ -62,9 +63,13 @@ def load_test_images(path="data/images.csv"):
 
 @torch.no_grad()
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", default=MODEL,
+                    help="any CLIP on Hugging Face, e.g. openai/clip-vit-large-patch14")
+    args = ap.parse_args()
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = CLIPModel.from_pretrained(MODEL).to(device).eval()
-    proc = CLIPProcessor.from_pretrained(MODEL)
+    model = CLIPModel.from_pretrained(args.model).to(device).eval()
+    proc = CLIPProcessor.from_pretrained(args.model)
 
     mapping = load_mapping()
     settings = list(mapping)
@@ -90,6 +95,7 @@ def main():
     scale = model.logit_scale.exp()
 
     results = {"CLIP setting": ({}, {}), "CLIP scene": ({}, {})}
+    scene_right = 0
     for i in range(0, len(test_images), 64):
         batch = test_images[i:i + 64]
         imgs = [Image.open(p).convert("RGB") for p, _, _ in batch]
@@ -110,6 +116,8 @@ def main():
             [p_scene[:, [scenes.index(s) for s in mapping[st]]].sum(-1)
              for st in settings], -1)
 
+        scene_right += sum(scenes[k] == sc for k, (_, _, sc) in
+                           zip(p_scene.argmax(-1).tolist(), batch))
         for j, (path, _, _) in enumerate(batch):
             for name, scores, pred_from in [
                 ("CLIP setting", s_setting, p_setting),
@@ -133,8 +141,10 @@ def main():
     rows.append(("Oracle (true scene)", evaluate(
         examples, oracle, {p: st for p, st, _ in test_images})))
 
+    print(f"model: {args.model}")
     print(f"{len(test_images)} test images, {len(examples)} examples, "
-          f"{len(phrases)} phrases, {len(settings)} settings\n")
+          f"{len(phrases)} phrases, {len(settings)} settings")
+    print(f"zero-shot scene accuracy (43 scenes): {scene_right / len(test_images):.1%}\n")
     print("| Model | Setting acc. | Top-5 hit | KSR |")
     print("|---|---|---|---|")
     for name, r in rows:
